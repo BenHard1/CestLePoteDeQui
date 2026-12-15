@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { supabase } from './supabase'
+import { errorMessage, supabase } from './supabase'
 import type { Action, Category, Defense, Profile } from './types'
 
 type Store = {
@@ -16,7 +16,9 @@ type Store = {
   memberById: (id: string) => Profile | undefined
   categoryById: (id: string) => Category | undefined
   refresh: () => Promise<void>
-  refreshProfile: () => Promise<void>
+  refreshProfile: () => Promise<Profile | null>
+  profileError: string | null
+  profileChecked: boolean
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -26,6 +28,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loadingSession, setLoadingSession] = useState(true)
   const [me, setMe] = useState<Profile | null>(null)
   const [loadingProfile, setLoadingProfile] = useState(false)
+  const [profileError, setProfileError] = useState<string | null>(null)
+  const [profileChecked, setProfileChecked] = useState(false)
   const [members, setMembers] = useState<Profile[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [actions, setActions] = useState<Action[]>([])
@@ -42,15 +46,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user.id
 
-  const refreshProfile = useCallback(async () => {
+  const refreshProfile = useCallback(async (): Promise<Profile | null> => {
     if (!userId) {
       setMe(null)
-      return
+      return null
     }
     setLoadingProfile(true)
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
+    setProfileError(error ? errorMessage(error) : null)
     setMe(data)
     setLoadingProfile(false)
+    setProfileChecked(true)
+    return data
   }, [userId])
 
   useEffect(() => {
@@ -111,8 +118,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       categoryById: (id) => cIndex.get(id),
       refresh,
       refreshProfile,
+      profileError,
+      profileChecked,
     }
-  }, [session, loadingSession, me, loadingProfile, members, categories, actions, defenses, refresh, refreshProfile])
+  }, [session, loadingSession, me, loadingProfile, profileError, profileChecked, members, categories, actions, defenses, refresh, refreshProfile])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

@@ -6,7 +6,7 @@ import { errorMessage, supabase } from '../lib/supabase'
 export const EMOJIS = ['😎', '🤠', '🥸', '🤓', '😈', '👻', '🐸', '🦊', '🐻', '🐵', '🦄', '🐙', '🍕', '🔥', '💀', '🤖', '👽', '🦖', '🐷', '🐔']
 
 export function JoinPage() {
-  const { refreshProfile } = useStore()
+  const { refreshProfile, profileError } = useStore()
   const [name, setName] = useState('')
   const [emoji, setEmoji] = useState('😎')
   const [code, setCode] = useState('')
@@ -17,10 +17,16 @@ export function JoinPage() {
     e.preventDefault()
     setBusy(true)
     setError(null)
-    const { error } = await supabase.rpc('join_group', { p_code: code, p_name: name, p_emoji: emoji })
-    setBusy(false)
-    if (error) setError(errorMessage(error))
-    else refreshProfile()
+    try {
+      const { error } = await supabase.rpc('join_group', { p_code: code, p_name: name, p_emoji: emoji })
+      if (error) throw error
+      const profile = await refreshProfile()
+      if (!profile) throw new Error("Inscription faite, mais impossible de relire ton profil. Vérifie que tout le script SQL a bien été lancé.")
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -37,7 +43,7 @@ export function JoinPage() {
           </div>
         </div>
         <label>Code du groupe<input required value={code} onChange={(e) => setCode(e.target.value)} placeholder="Demande-le au créateur" /></label>
-        {error && <p className="error">{error}</p>}
+        {(error || profileError) && <p className="error">{error || profileError}</p>}
         <button className="btn primary" disabled={busy}>{busy ? '…' : 'Rejoindre'}</button>
         <button type="button" className="btn ghost" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
       </form>

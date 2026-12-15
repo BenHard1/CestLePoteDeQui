@@ -12,13 +12,13 @@ import { SettingsPage } from './pages/Settings'
 import { SetupPage } from './pages/Setup'
 
 function Shell() {
-  const { session, loadingSession, me, loadingProfile } = useStore()
+  const { session, loadingSession, me, loadingProfile, profileChecked } = useStore()
   const location = useLocation()
 
   if (location.pathname === '/setup' && !me) return <SetupPage />
   if (loadingSession) return <div className="center-page"><div className="logo spin">?!</div></div>
   if (!session) return <AuthPage />
-  if (!me) return loadingProfile ? <div className="center-page"><div className="logo spin">?!</div></div> : <JoinPage />
+  if (!me) return loadingProfile && !profileChecked ? <div className="center-page"><div className="logo spin">?!</div></div> : <JoinPage />
 
   return (
     <div className="app">
