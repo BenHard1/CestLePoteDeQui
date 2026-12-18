@@ -40,6 +40,21 @@ function NotificationsCard() {
     currentSubscription().then((s) => setOn(!!s)).catch(() => setOn(false))
   }, [])
 
+  const [testMsg, setTestMsg] = useState<string | null>(null)
+
+  async function sendTest() {
+    setError(null)
+    setTestMsg(null)
+    try {
+      await enablePush() // réenregistre l'abonnement au cas où
+      const { error } = await supabase.rpc('send_test_notification')
+      if (error) throw error
+      setTestMsg('Envoyée ! Elle doit arriver dans quelques secondes (tu peux fermer l\'app pour la voir).')
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
+
   async function toggle() {
     setBusy(true)
     setError(null)
@@ -69,6 +84,12 @@ function NotificationsCard() {
       {!pushSupported && !isIos && <p className="muted">Ce navigateur ne gère pas les notifications.</p>}
       <p className="muted small">Nouvelle accusation, défense, rappel 2 h avant la fin, verdict.</p>
       {error && <p className="error">{error}</p>}
+      {testMsg && <p className="info">{testMsg}</p>}
+      {on && (
+        <button className="btn primary" disabled={busy} onClick={sendTest}>
+          Envoyer une notif de test
+        </button>
+      )}
       <button className={`btn ${on ? 'ghost' : 'primary'}`} disabled={busy || on === null} onClick={toggle}>
         {busy ? '…' : on ? 'Désactiver sur ce téléphone' : 'Activer sur ce téléphone'}
       </button>

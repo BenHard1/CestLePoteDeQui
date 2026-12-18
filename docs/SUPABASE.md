@@ -23,7 +23,7 @@ Pourquoi email + mot de passe plutôt qu'un lien magique : sur iPhone, l'app ins
 ## 3. Base de données
 
 **SQL Editor → New query** : colle tout le fichier [`supabase/migrations/20261215000000_init.sql`](../supabase/migrations/20261215000000_init.sql), puis **Run**.
-Fais pareil avec [`supabase/migrations/20261216000000_grants.sql`](../supabase/migrations/20261216000000_grants.sql) (les droits d'accès des tables).
+Fais pareil avec [`supabase/migrations/20261216000000_grants.sql`](../supabase/migrations/20261216000000_grants.sql) (les droits d'accès des tables), puis [`supabase/migrations/20261218000000_test_notification.sql`](../supabase/migrations/20261218000000_test_notification.sql) (bouton de notif de test).
 
 Ça crée les tables, les règles de sécurité, le stockage des vocaux, le temps réel et la tâche qui clôt les votes à 12 h.
 
